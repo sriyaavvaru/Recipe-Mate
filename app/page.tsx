@@ -1235,7 +1235,7 @@ Bake for 30 minutes.`}
 
       <footer className="mt-8 text-center text-xs text-[#958981]">
 
-        Kitchen Buddy MVP · AI understands the source, code validates the recipe math, and the final JSON is hardware-ready.
+        Recipe-Mate knows the recipe. Sriya's Bakehouse knows the tea.😋
 
       </footer>
 
