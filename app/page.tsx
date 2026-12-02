@@ -1235,7 +1235,7 @@ Bake for 30 minutes.`}
 
       <footer className="mt-8 text-center text-xs text-[#958981]">
 
-        Recipe-Mate knows the recipe. Sriya's Bakehouse knows the tea.😋
+        Recipe-Mate knows the recipe, Sriya's Bakehouse knows the tea.😋
 
       </footer>
 
