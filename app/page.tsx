@@ -2,7 +2,7 @@
 
 
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
 
@@ -137,6 +137,10 @@ export default function Home() {
 
   const [timerRunning, setTimerRunning] = useState(false);
 
+  const [timerComplete, setTimerComplete] = useState(false);
+
+  const timerDeadlineRef = useRef<number | null>(null);
+
   const [deviceIp, setDeviceIp] = useState("");
 
   const [deviceStatus, setDeviceStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
@@ -155,11 +159,15 @@ export default function Home() {
 
   useEffect(() => {
 
+    timerDeadlineRef.current = null;
+
+    setTimerRunning(false);
+
+    setTimerComplete(false);
+
     if (!currentStep) {
 
       setRemaining(null);
-
-      setTimerRunning(false);
 
       return;
 
@@ -167,9 +175,40 @@ export default function Home() {
 
     setRemaining(currentStep.timerSeconds ?? null);
 
-    setTimerRunning(false);
-
   }, [step, currentStep?.timerSeconds]);
+
+
+  // Use an absolute deadline so the countdown stays accurate if the browser
+  // throttles intervals while the tab is in the background.
+  useEffect(() => {
+
+    if (!timerRunning) return;
+
+    const intervalId = window.setInterval(() => {
+
+      const deadline = timerDeadlineRef.current;
+
+      if (deadline === null) return;
+
+      const secondsLeft = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+
+      setRemaining(secondsLeft);
+
+      if (secondsLeft === 0) {
+
+        timerDeadlineRef.current = null;
+
+        setTimerRunning(false);
+
+        setTimerComplete(true);
+
+      }
+
+    }, 250);
+
+    return () => window.clearInterval(intervalId);
+
+  }, [timerRunning]);
 
 
 
@@ -1107,33 +1146,62 @@ Bake for 30 minutes.`}
 
                 </div>
 
-                <p className="mt-3 text-5xl font-black tabular-nums">{secondsToClock(remaining ?? currentStep.timerSeconds)}</p>
-
-                <button
-
-                  onClick={() => {
-
-                    if (remaining == null) return;
-
-                    if (timerRunning) {
-
-                      setTimerRunning(false);
-
-                    } else {
-
-                      setTimerRunning(true);
-
-                    }
-
-                  }}
-
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-black text-[#2f2722]"
-
+                <p
+                  className="mt-3 text-5xl font-black tabular-nums"
+                  role="timer"
+                  aria-live="off"
                 >
+                  {secondsToClock(remaining ?? currentStep.timerSeconds)}
+                </p>
 
-                  {timerRunning ? "Pause" : "Start timer"}
+                {timerComplete && (
+                  <p className="mt-3 text-sm font-extrabold text-[#ffd8e2]" role="status" aria-live="polite">
+                    Timer finished! Your step is ready. ✨
+                  </p>
+                )}
 
-                </button>
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+
+                  <button
+                    onClick={() => {
+                      if (remaining == null) return;
+
+                      if (timerRunning) {
+                        const deadline = timerDeadlineRef.current;
+                        const secondsLeft = deadline == null
+                          ? remaining
+                          : Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+
+                        timerDeadlineRef.current = null;
+                        setRemaining(secondsLeft);
+                        setTimerRunning(false);
+
+                        if (secondsLeft === 0) setTimerComplete(true);
+                      } else if (remaining > 0) {
+                        timerDeadlineRef.current = Date.now() + remaining * 1000;
+                        setTimerComplete(false);
+                        setTimerRunning(true);
+                      }
+                    }}
+                    disabled={remaining === 0}
+                    className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-black text-[#2f2722] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {timerRunning ? "Pause" : timerComplete ? "Finished" : "Start timer"}
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      timerDeadlineRef.current = null;
+                      setTimerRunning(false);
+                      setRemaining(currentStep.timerSeconds ?? null);
+                      setTimerComplete(false);
+                    }}
+                    className="inline-flex items-center gap-2 rounded-xl border border-white/30 px-4 py-2.5 text-sm font-bold text-white hover:bg-white/10"
+                  >
+                    <RotateCcw size={14} /> Reset
+                  </button>
+
+                </div>
 
               </div>
 
@@ -1176,5 +1244,3 @@ Bake for 30 minutes.`}
   );
 
 }
-
-
