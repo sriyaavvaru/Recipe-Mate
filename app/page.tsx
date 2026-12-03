@@ -143,6 +143,10 @@ export default function Home() {
 
   const [timerComplete, setTimerComplete] = useState(false);
 
+  const [timerMessage, setTimerMessage] = useState("");
+
+  const [timerHasStarted, setTimerHasStarted] = useState(false);
+
   const timerDeadlineRef = useRef<number | null>(null);
 
   const [deviceIp, setDeviceIp] = useState("");
@@ -205,6 +209,7 @@ export default function Home() {
         setTimerRunning(false);
 
         setTimerComplete(true);
+        setTimerMessage("tadaa!🧑🏻‍🩰🕺🏻💃🏻");
 
       }
 
@@ -1175,9 +1180,9 @@ Bake for 30 minutes.`}
                   {secondsToClock(remaining ?? currentStep.timerSeconds)}
                 </p>
 
-                {timerComplete && (
+                {timerMessage && (
                   <p className="mt-3 text-sm font-extrabold text-[#ffd8e2]" role="status" aria-live="polite">
-                    Timer finished! Your step is ready. ✨
+                    {timerMessage}
                   </p>
                 )}
 
@@ -1196,11 +1201,17 @@ Bake for 30 minutes.`}
                         timerDeadlineRef.current = null;
                         setRemaining(secondsLeft);
                         setTimerRunning(false);
+                        setTimerMessage("need a lil break, huh? come back soon🥹");
 
-                        if (secondsLeft === 0) setTimerComplete(true);
+                        if (secondsLeft === 0) {
+                          setTimerComplete(true);
+                          setTimerMessage("tadaa!🧑🏻‍🩰🕺🏻💃🏻");
+                        }
                       } else if (remaining > 0) {
                         timerDeadlineRef.current = Date.now() + remaining * 1000;
                         setTimerComplete(false);
+                        setTimerMessage(timerHasStarted ? "yeahh finallyy🥳" : "tick tock, we've got this💪🏻");
+                        setTimerHasStarted(true);
                         setTimerRunning(true);
                       }
                     }}
@@ -1216,6 +1227,8 @@ Bake for 30 minutes.`}
                       setTimerRunning(false);
                       setRemaining(currentStep.timerSeconds ?? null);
                       setTimerComplete(false);
+                      setTimerHasStarted(false);
+                      setTimerMessage("round two? u sure about it?!🤨");
                     }}
                     className="inline-flex items-center gap-2 rounded-xl border border-white/30 px-4 py-2.5 text-sm font-bold text-white hover:bg-white/10"
                   >
