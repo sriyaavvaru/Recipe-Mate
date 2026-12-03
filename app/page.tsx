@@ -131,6 +131,10 @@ export default function Home() {
 
   const [cooking, setCooking] = useState(false);
 
+  const [showChefKiss, setShowChefKiss] = useState(false);
+
+  const completionShownRef = useRef(false);
+
   const [step, setStep] = useState(0);
 
   const [remaining, setRemaining] = useState<number | null>(null);
@@ -310,12 +314,16 @@ export default function Home() {
 
     if (!recipe) return;
 
+    // Each new cooking run gets one automatic completion celebration.
+    completionShownRef.current = false;
+    setShowChefKiss(false);
+    timerDeadlineRef.current = null;
+    setTimerRunning(false);
+    setTimerComplete(false);
     setStep(0);
-
     setCooking(true);
 
   }
-
 
 
   async function connectDevice() {
@@ -386,10 +394,20 @@ export default function Home() {
 
     if (!recipe) return;
 
-    setStep((s) => Math.min(s + 1, recipe.steps.length - 1));
+    // The final-step action marks the recipe complete and opens Chef's Kiss.
+    if (step >= recipe.steps.length - 1) {
+      if (completionShownRef.current) return;
+
+      completionShownRef.current = true;
+      timerDeadlineRef.current = null;
+      setTimerRunning(false);
+      setShowChefKiss(true);
+      return;
+    }
+
+    setStep((currentStepIndex) => Math.min(currentStepIndex + 1, recipe.steps.length - 1));
 
   }
-
 
 
   function back() {
@@ -461,8 +479,11 @@ export default function Home() {
           setRecipe(loadedRecipe);
           setEditedTitle(loadedRecipe.title);
           setCooking(false);
+          setShowChefKiss(false);
+          completionShownRef.current = false;
           setStep(0);
           setRemaining(null);
+          timerDeadlineRef.current = null;
           setTimerRunning(false);
           setError("");
           setDeviceStatus("idle");
@@ -1217,9 +1238,9 @@ Bake for 30 minutes.`}
 
               </button>
 
-              <button onClick={next} disabled={step === recipe.steps.length - 1} className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#ff6f96] px-4 py-4 text-sm font-black text-white disabled:opacity-35">
+              <button onClick={next} className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#ff6f96] px-4 py-4 text-sm font-black text-white transition hover:bg-[#f45f89]">
 
-                {step === recipe.steps.length - 1 ? <><Check size={17} /> Done</> : <>Next <ArrowRight size={17} /></>}
+                {step === recipe.steps.length - 1 ? <><Check size={17} /> Finish recipe</> : <>Next <ArrowRight size={17} /></>}
 
               </button>
 
@@ -1233,9 +1254,69 @@ Bake for 30 minutes.`}
 
 
 
+      {showChefKiss && recipe && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#241820]/55 p-4 backdrop-blur-sm"
+          role="presentation"
+        >
+          <section
+            aria-labelledby="chef-kiss-title"
+            aria-describedby="chef-kiss-description"
+            aria-modal="true"
+            className="chef-kiss-card relative w-full max-w-md overflow-hidden rounded-[32px] border border-[#f7d6e1] bg-[#fffafc] px-7 py-9 text-center shadow-2xl sm:px-10"
+            role="dialog"
+          >
+            <style jsx>{`
+              @keyframes chefKissPop {
+                0% { opacity: 0; transform: translateY(14px) scale(0.88); }
+                70% { opacity: 1; transform: translateY(-3px) scale(1.025); }
+                100% { opacity: 1; transform: translateY(0) scale(1); }
+              }
+              @keyframes chefKissFloat {
+                0%, 100% { transform: translateY(0) rotate(-7deg); }
+                50% { transform: translateY(-9px) rotate(7deg); }
+              }
+              .chef-kiss-card { animation: chefKissPop 480ms cubic-bezier(.2,.8,.2,1) both; }
+              .chef-kiss-icon { animation: chefKissFloat 2.2s ease-in-out infinite; }
+              @media (prefers-reduced-motion: reduce) {
+                .chef-kiss-card, .chef-kiss-icon { animation: none; }
+              }
+            `}</style>
+
+            <span aria-hidden="true" className="absolute left-7 top-7 text-2xl">✨</span>
+            <span aria-hidden="true" className="absolute right-8 top-10 text-xl">💗</span>
+            <span aria-hidden="true" className="absolute bottom-28 left-8 text-xl">💕</span>
+            <span aria-hidden="true" className="absolute bottom-24 right-8 text-2xl">✨</span>
+
+            <div aria-hidden="true" className="chef-kiss-icon mx-auto flex h-28 w-28 items-center justify-center rounded-[34px] bg-[#ffe8f0] text-6xl shadow-inner">
+              💋
+            </div>
+
+            <p className="mt-7 text-xs font-black uppercase tracking-[0.2em] text-[#bb7185]">Recipe completed</p>
+            <h2 id="chef-kiss-title" className="mt-2 text-4xl font-black tracking-tight text-[#d45f83]">Chef&apos;s Kiss!</h2>
+            <p id="chef-kiss-description" className="mx-auto mt-3 max-w-xs text-base leading-7 text-[#65545b]">
+              Mwah! You did THAT, chef. Your masterpiece is ready — time to enjoy every bite!
+            </p>
+            <p className="mt-4 text-sm font-extrabold text-[#9b7180]">{editedTitle || recipe.title}</p>
+
+            <button
+              autoFocus
+              onClick={() => {
+                setShowChefKiss(false);
+                setCooking(false);
+              }}
+              className="mt-8 w-full rounded-2xl bg-[#ff6f96] px-5 py-4 text-sm font-black text-white shadow-lg shadow-[#ff6f96]/20 transition hover:-translate-y-0.5 hover:bg-[#f45f89] focus:outline-none focus:ring-4 focus:ring-[#ffb7ca]"
+            >
+              Back to my recipe 💗
+            </button>
+          </section>
+        </div>
+      )}
+
+
       <footer className="mt-8 text-center text-xs text-[#958981]">
 
-        Recipe-Mate knows the recipe, Sriya's Bakehouse knows the tea.😋
+        Kitchen Buddy MVP · AI understands the source, code validates the recipe math, and the final JSON is hardware-ready.
 
       </footer>
 
