@@ -156,6 +156,7 @@ export default function Home() {
   const [showConnect, setShowConnect] = useState(false);
 
   const [editedTitle, setEditedTitle] = useState("");
+  const [localHour, setLocalHour] = useState<number | null>(null);
 
 
 
@@ -164,6 +165,25 @@ export default function Home() {
   const progress = recipe ? ((step + 1) / recipe.steps.length) * 100 : 0;
 
 
+
+  // Keep the greeting in sync with the device local time while the app is open.
+  useEffect(() => {
+    const updateLocalHour = () => setLocalHour(new Date().getHours());
+    updateLocalHour();
+    const clockInterval = window.setInterval(updateLocalHour, 60_000);
+    return () => window.clearInterval(clockInterval);
+  }, []);
+
+  const midnightBakerMessage =
+    localHour === 23
+      ? "Still baking? Somebody's on a mission 🌙"
+      : localHour === 0 || localHour === 1
+        ? "Midnight cravings hit different, huh? 🥹"
+        : localHour === 2
+          ? "Gurll 👑 what are we baking at this hour?! 😭"
+          : localHour === 3
+            ? "Cookin at this hour should be ILLEGAL 💀"
+            : null;
 
   useEffect(() => {
 
@@ -467,9 +487,13 @@ export default function Home() {
 
       </header>
 
+      {midnightBakerMessage && (
+        <div className="mb-6 overflow-hidden rounded-2xl border border-[#ead9ff] bg-gradient-to-r from-[#f7efff] via-[#fff4f8] to-[#f1f0ff] px-5 py-4 text-center shadow-sm" role="status" aria-live="polite">
+          <p className="text-[10px] font-black uppercase tracking-[0.22em] text-[#9874b5]">Midnight Baker Club 🌙</p>
+          <p className="mt-1 text-sm font-extrabold text-[#5f4a70] sm:text-base">{midnightBakerMessage}</p>
+        </div>
+      )}
 
-
-      
       <SavedRecipes
         currentRecipe={
           recipe
@@ -1201,7 +1225,7 @@ Bake for 30 minutes.`}
                         timerDeadlineRef.current = null;
                         setRemaining(secondsLeft);
                         setTimerRunning(false);
-                        setTimerMessage("need a lil break, huh? come back soon🥹");
+                        setTimerMessage("Need a lil break, huh? Come back soon🥹");
 
                         if (secondsLeft === 0) {
                           setTimerComplete(true);
@@ -1210,7 +1234,7 @@ Bake for 30 minutes.`}
                       } else if (remaining > 0) {
                         timerDeadlineRef.current = Date.now() + remaining * 1000;
                         setTimerComplete(false);
-                        setTimerMessage(timerHasStarted ? "yeahh finallyy🥳" : "tick tock, we've got this💪🏻");
+                        setTimerMessage(timerHasStarted ? "Yeahh finallyy🥳" : "Tick tock, we've got this💪🏻");
                         setTimerHasStarted(true);
                         setTimerRunning(true);
                       }
@@ -1228,7 +1252,7 @@ Bake for 30 minutes.`}
                       setRemaining(currentStep.timerSeconds ?? null);
                       setTimerComplete(false);
                       setTimerHasStarted(false);
-                      setTimerMessage("round two? u sure about it?!🤨");
+                      setTimerMessage("Round two? U sure about it?!🤨");
                     }}
                     className="inline-flex items-center gap-2 rounded-xl border border-white/30 px-4 py-2.5 text-sm font-bold text-white hover:bg-white/10"
                   >
